@@ -1,54 +1,47 @@
-# InfoNCE Induces Gaussian Distribution
+# InfoNCE Induces Gaussian Distribution: DD2610 Reproduction
 
-[![Paper](https://img.shields.io/badge/arXiv-2602.24012-b31b1b)](https://arxiv.org/abs/2602.24012)
-[![Conference](https://img.shields.io/badge/ICLR-2026%20Oral-4b44ce)](https://openreview.net/group?id=ICLR.cc%2F2026%2FConference)
-[![Python](https://img.shields.io/badge/python-3.8%2B-blue)](https://www.python.org/)
+DD2610 (Deep Learning, Advanced Course) reproducibility study by **Group 14** (David Alonso Alverborg & Magdalena Christiansson), based on the official repository for:
 
-> **Official repository** for the paper:  
-> 📄 **InfoNCE Induces Gaussian Distribution**  
-> 🎤 Oral presentation at **ICLR 2026**
+> **InfoNCE Induces Gaussian Distribution**  
+> Roy Betser, Eyal Gofer, Meir Yossef Levi, Guy Gilboa (ICLR 2026 Oral)  
+> [Paper (arXiv:2602.24012)](https://arxiv.org/abs/2602.24012) · [Project Webpage](https://rbetser.github.io/InfoNCE-induces-Gaussian-distribution/)
 
-📄 [Paper](https://arxiv.org/abs/2602.24012) • 🌐 [Webpage](https://rbetser.github.io/InfoNCE-induces-Gaussian-distribution/) • 🎥 [Video](https://www.youtube.com/watch?v=KKaTzjC-hwk) • ✍️ [Blog](https://medium.com/@rbetser93/why-contrastive-learning-naturally-produces-gaussian-representations-bc4058a8d46c)
+## Note on the Original Repository Instructions
 
-<p align="center">
-  <img src="poster.png" alt="InfoNCE Induces Gaussian Distribution poster" width="900" />
-</p>
+The original repository's `README.md` instructed users to run `python run_single.py` for the synthetic Laplace experiment, but no file with that name exists in the repository; the actual script is named `run_single_laplace.py`. Because of this filename mismatch, we could not follow the original repository's instructions word for word and had to adjust the command to `python run_single_laplace.py` to run the experiment.
 
-Small reproduction scripts for the core claim behind "InfoNCE Induces Gaussian Distribution". The repo contains two synthetic experiments and one CIFAR-10 ResNet-18 setup comparing supervised and contrastive training under matched data augmentation and optimization settings.
+## Contents
 
-## 📦 Contents
+**Original authors' experiment scripts (run unmodified):**
+- `run_single_laplace.py`: linear InfoNCE encoder on synthetic Laplace(0, 1) data (runs on CPU).
+- `run_single_gmm.py`: linear InfoNCE encoder on synthetic 25-component Gaussian-mixture data (runs on CPU).
+- `cifar10_resnet18/train_contrastive.py`: CIFAR-10 contrastive ResNet-18 training with final Gaussianity diagnostics on both the 512-dim backbone and 128-dim projector spaces.
+- `cifar10_resnet18/train_supervised.py`: matched CIFAR-10 supervised ResNet-18 baseline with final Gaussianity diagnostics on the 512-dim backbone space.
+- `cifar10_resnet18/diagnostics.py`: shared Anderson-Darling (AD) and D'Agostino-Pearson (DP) normality diagnostics.
 
-- `run_single.py`: linear InfoNCE encoder on synthetic Laplace data.
-- `run_single_gmm.py`: linear InfoNCE encoder on synthetic Gaussian-mixture data.
-- `cifar10_resnet18/train_contrastive.py`: CIFAR-10 contrastive training with final Gaussianity diagnostics for both backbone and projector spaces.
-- `cifar10_resnet18/train_supervised.py`: matched CIFAR-10 supervised baseline with final Gaussianity diagnostics on the backbone space.
-- `cifar10_resnet18/diagnostics.py`: shared Anderson-Darling and D'Agostino-Pearson diagnostics.
+**Added for our reproduction analysis:**
+- `generate_cifar10_figures.py`: loads the saved `contrastive_checkpoint.pt` and `supervised_checkpoint.pt` checkpoints to plot relative L2 norm histograms (thin-shell concentration) and standardized feature distributions against N(0, 1).
 
-## ⚙️ Requirements
+## Requirements
 
-Install the dependencies with:
+Install dependencies with:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-The checked dependency surface for this directory is:
+Packages: `numpy`, `scipy`, `torch`, `torchvision`, and `matplotlib` (for `generate_cifar10_figures.py`).
 
-- `numpy`
-- `scipy`
-- `torch`
-- `torchvision`
+## Running the Experiments
 
-## 🚀 Running The Scripts
-
-Run the synthetic experiments from the project directory:
+Run the synthetic experiments from the repository root:
 
 ```bash
-python run_single.py
+python run_single_laplace.py
 python run_single_gmm.py
 ```
 
-Run the CIFAR-10 experiments from the CIFAR subdirectory so the local imports resolve as written:
+Run the CIFAR-10 experiments from inside `cifar10_resnet18/` so local imports resolve cleanly (we ran these on an NVIDIA RTX 5070 laptop GPU):
 
 ```bash
 cd cifar10_resnet18
@@ -56,22 +49,19 @@ python train_contrastive.py
 python train_supervised.py
 ```
 
-The CIFAR scripts download the dataset into `./data` on first run and write checkpoints in the same working directory:
+The CIFAR-10 scripts automatically download CIFAR-10 into `cifar10_resnet18/data/` on first run and save checkpoints in the same directory:
+- `cifar10_resnet18/contrastive_checkpoint.pt`
+- `cifar10_resnet18/supervised_checkpoint.pt`
 
-- `contrastive_checkpoint.pt`
-- `supervised_checkpoint.pt`
+After both CIFAR-10 runs finish, generate the diagnostic plots from the repository root:
 
-## 📉 Output Behavior
+```bash
+python generate_cifar10_figures.py
+```
 
-The CIFAR scripts now default to minimal console output:
+This writes `fig1_norm_concentration.png` and `fig2_gaussianity_distributions.png` to `./figures/` (configurable via `--out-dir`).
 
-- one startup line with the active configuration
-- one compact progress line per epoch
-- one final Gaussianity report at the end of training
-
-If you want the old per-epoch Gaussianity dumps and CSV accumulation back, set `RUN_PER_EPOCH_DIAGNOSTICS = True` inside the relevant training script.
-
-## 📚 Citation
+## Citation
 
 ```bibtex
 @inproceedings{betser2026infonce,
@@ -82,9 +72,3 @@ If you want the old per-epoch Gaussianity dumps and CSV accumulation back, set `
   note={Oral presentation}
 }
 ```
-
-## 🧠 Notes
-
-- The CIFAR model is a CIFAR-adapted ResNet-18 with a 3x3 stem and no max-pool.
-- The contrastive script evaluates Gaussianity in both the 512-dim backbone space and the 128-dim projector space.
-- The supervised script evaluates Gaussianity in the 512-dim backbone space for the cleanest comparison against the contrastive backbone.
